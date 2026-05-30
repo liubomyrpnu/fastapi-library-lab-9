@@ -15,12 +15,22 @@ services:
       - mongo_data:/data/db
     ports:
       - "27017:27017"
+    healthcheck:
+      test: ["CMD", "mongosh", "--eval", "db.adminCommand('ping')"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
 
   redis:
     image: redis:latest
     container_name: book-cache
     ports:
       - "6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
 
   api:
     build: .
@@ -30,5 +40,17 @@ services:
       MONGO_URI: mongodb://mongo_admin:password@mongo_db:27017/books?authSource=admin
       REDIS_URL: redis://redis:6379
     depends_on:
-      - mongo_db
-      - redis
+      mongo_db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+  locust:
+    image: locustio/locust
+    ports:
+      - "8089:8089"
+    volumes:
+      - ./locustfile.py:/mnt/locust/locustfile.py
+    command: -f /mnt/locust/locustfile.py --host http://api:8000
+    depends_on:
+      - api
