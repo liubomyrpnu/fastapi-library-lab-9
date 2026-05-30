@@ -1,5 +1,5 @@
-echo "venv/
+echo "mnt/
+.vs/
 __pycache__/
 *.pyc
-.env" > .gitignore
-.vs/
+venv/" > .gitignore
